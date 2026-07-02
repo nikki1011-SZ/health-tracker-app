@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#9c7bb5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="健康追踪">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>健康追踪</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple:      #9c7bb5;
+      --purple-lt:   #c4a8d4;
+      --purple-bg:   #f3eef8;
+      --pink:        #e8a0bf;
+      --bg:          #faf5fb;
+      --card:        #ffffff;
+      --text:        #3d3347;
+      --muted:       #7b6f85;
+      --border:      #e4d8ee;
+      --danger:      #c62828;
+      --danger-bg:   #ffebee;
+      --danger-bd:   #ef9a9a;
+      --warn:        #e65100;
+      --warn-bg:     #fff3e0;
+      --warn-bd:     #ffcc80;
+      --ok:          #2e7d32;
+      --ok-bg:       #e8f5e9;
+      --blue:        #7b9bd4;
+      --orange:      #e0954a;
+      --nav-h:       65px;
+      --hdr-h:       60px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: var(--nav-h);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);
+      color: #fff;
+      text-align: center;
+      padding: 13px 20px 11px;
+      box-shadow: 0 2px 12px rgba(156,123,181,.35);
+    }
+    .app-header h1   { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+    .app-header .sub { font-size: 12px; opacity: .88; margin-top: 3px; }
+
+    /* ── Pages ── */
+    .page          { display: none; padding: 11px 11px 6px; }
+    .page.active   { display: block; }
+
+    /* ── Banners ── */
+    .banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .banner.show      { display: flex; }
+    .banner-danger    { background: var(--danger-bg); color: var(--danger); border: 1.5px solid var(--danger-bd); }
+    .banner-warn      { background: var(--warn-bg);   color: var(--warn);   border: 1.5px solid var(--warn-bd);   }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 11px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 6px rgba(156,123,181,.08);
+    }
+    .card-danger { border-color: #ffcdd2; background: #fff8f8; }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--purple);
+      margin-bottom: 13px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .card-danger .card-title { color: var(--danger); }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--danger);
+      background: var(--danger-bg);
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    /* ── Form elements ── */
+    .form-row               { margin-bottom: 12px; }
+    .form-row:last-child    { margin-bottom: 0; }
+
+    label.fl {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="number"],
+    input[type="time"],
+    input[type="date"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      -webkit-appearance: none;
+      appearance: none;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--purple-lt);
+      box-shadow: 0 0 0 3px rgba(156,123,181,.12);
+    }
+    textarea { min-height: 70px; resize: none; line-height: 1.5; }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ── Toggle buttons ── */
+    .tg { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .t-btn {
+      padding: 7px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      background: #fff;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s;
+      line-height: 1;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+    }
+    .t-btn.on {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+    }
+
+    /* ── Scale buttons ── */
+    .sc { display: flex; gap: 5px; }
+
+    .s-btn {
+      flex: 1;
+      padding: 9px 2px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+    }
+    .s-btn.on {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+    }
+
+    /* ── Inline alert (bleeding) ── */
+    .inline-alert {
+      display: none;
+      margin-top: 10px;
+      padding: 11px 13px;
+      background: var(--danger-bg);
+      border-radius: 10px;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .inline-alert.show { display: block; }
+
+    /* ── Save button ── */
+    .save-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(156,123,181,.45);
+      margin-top: 4px;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+    }
+    .save-btn:active { transform: scale(.98); opacity: .92; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      top: calc(var(--hdr-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--ok);
+      color: #fff;
+      padding: 9px 22px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Bottom nav ── */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 200;
+      box-shadow: 0 -3px 12px rgba(0,0,0,.07);
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 8px 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+    }
+    .nav-icon  { font-size: 22px; line-height: 1; }
+    .nav-label { font-size: 11px; color: #b0a0ba; }
+    .nav-btn.on .nav-label { color: var(--purple); font-weight: 700; }
+
+    /* ── Settings misc ── */
+    .info-list { font-size: 13px; color: var(--muted); line-height: 2; }
+    .info-list li { list-style: none; }
+    .info-list li::before { content: "• "; }
+
+    .setting-note {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    /* ── Placeholder ── */
+    .ph { text-align: center; padding: 70px 20px 40px; color: var(--muted); }
+    .ph .icon { font-size: 56px; margin-bottom: 14px; }
+    .ph h3    { font-size: 17px; color: var(--text); margin-bottom: 8px; }
+    .ph p     { font-size: 13px; line-height: 1.7; }
+
+    /* ── History: record view ── */
+    .hist-date {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--purple);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hist-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border);
+      line-height: 1.5;
+    }
+    .hist-row:last-child { border-bottom: none; }
+    .hist-label { color: var(--muted); flex-shrink: 0; }
+    .hist-val   { color: var(--text); font-weight: 600; text-align: right; }
+    .hist-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 22px 0;
+    }
+
+    /* ── History: trend charts ── */
+    .chart-range {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .chart-block { margin-bottom: 18px; }
+    .chart-block:last-child { margin-bottom: 0; }
+    .chart-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .trend-chart {
+      width: 100%;
+      height: 100px;
+      display: block;
+      background: var(--purple-bg);
+      border-radius: 10px;
+    }
+    .chart-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+      padding: 0 2px;
+    }
+    .chart-empty {
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--purple-bg);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* ── AI analysis ── */
+    .ai-intro {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 13px;
+    }
+    .ai-status {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 12px;
+      min-height: 18px;
+      line-height: 1.5;
+    }
+    .ai-status.error { color: var(--danger); font-weight: 600; }
+    .ai-result {
+      display: none;
+      margin-top: 12px;
+      padding: 14px 15px;
+      background: var(--purple-bg);
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.85;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .ai-result.show { display: block; }
+    .ai-meta {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* ── Settings: key visibility toggle + static note ── */
+    .kv-btn {
+      padding: 6px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      margin-top: 8px;
+      -webkit-tap-highlight-color: transparent;
+      font-family: inherit;
+    }
+    .kv-btn.on { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-lt); }
+
+    .note-box {
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.55;
+      background: var(--purple-bg);
+      color: var(--muted);
+    }
+
+    /* ── Medical records list ── */
+    .med-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .med-item:last-child { border-bottom: none; }
+    .med-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .med-date { font-size: 13px; font-weight: 700; color: var(--purple); flex-shrink: 0; }
+    .med-sub  { font-size: 12px; color: var(--muted); text-align: right; }
+
+    .spacer { height: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════ HEADER ═══ -->
+  <header class="app-header">
+    <h1 id="pageTitle">今日健康记录</h1>
+    <div class="sub" id="headerDate"></div>
+  </header>
+
+  <!-- ═══════════════════════════════════ TOAST ════ -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ══════════════════════════════════ TODAY ═════ -->
+  <div class="page active" id="page-today">
+
+    <!-- Record date selector -->
+    <div class="card">
+      <div class="form-row">
+        <label class="fl">记录日期</label>
+        <input type="date" id="recordDate">
+      </div>
+    </div>
+
+    <!-- Followup reminder banner -->
+    <div class="banner banner-warn" id="followupBanner">
+      <span>📅</span><span id="followupText"></span>
+    </div>
+
+    <!-- Bleeding alert banner -->
+    <div class="banner banner-danger" id="bleedingBanner">
+      <span>🚨</span><span>发现异常出血，请立即联系主诊医生！</span>
+    </div>
+
+    <!-- 1 · 潮热出汗 -->
+    <div class="card">
+      <div class="card-title">🌡️ 潮热出汗</div>
+      <div class="form-row">
+        <label class="fl">今日发生次数</label>
+        <input type="number" id="hotflash_count" placeholder="0 次" min="0" inputmode="numeric">
+      </div>
+      <div class="form-row">
+        <label class="fl">程度</label>
+        <div class="tg">
+          <button class="t-btn" data-group="hotflash_severity" data-single="1" data-val="无">今日无</button>
+          <button class="t-btn" data-group="hotflash_severity" data-single="1" data-val="轻">轻度</button>
+          <button class="t-btn" data-group="hotflash_severity" data-single="1" data-val="中">中度</button>
+          <button class="t-btn" data-group="hotflash_severity" data-single="1" data-val="重">重度</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">多发时间段（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="hotflash_time" data-val="早晨">早晨</button>
+          <button class="t-btn" data-group="hotflash_time" data-val="上午">上午</button>
+          <button class="t-btn" data-group="hotflash_time" data-val="下午">下午</button>
+          <button class="t-btn" data-group="hotflash_time" data-val="傍晚">傍晚</button>
+          <button class="t-btn" data-group="hotflash_time" data-val="夜间">夜间</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 · 睡眠状况 -->
+    <div class="card">
+      <div class="card-title">🌙 睡眠状况</div>
+      <div class="row2">
+        <div class="form-row">
+          <label class="fl">入睡时间</label>
+          <input type="time" id="sleep_start">
+        </div>
+        <div class="form-row">
+          <label class="fl">起床时间</label>
+          <input type="time" id="sleep_end">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">夜间惊醒</label>
+        <div class="tg">
+          <button class="t-btn" data-group="sleep_wakeup" data-single="1" data-val="无">没有惊醒</button>
+          <button class="t-btn" data-group="sleep_wakeup" data-single="1" data-val="1次">1 次</button>
+          <button class="t-btn" data-group="sleep_wakeup" data-single="1" data-val="2次">2 次</button>
+          <button class="t-btn" data-group="sleep_wakeup" data-single="1" data-val="多次">多次</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">睡眠质量（1 差 → 5 优）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="sleep_quality" data-val="1">1</button>
+          <button class="s-btn" data-field="sleep_quality" data-val="2">2</button>
+          <button class="s-btn" data-field="sleep_quality" data-val="3">3</button>
+          <button class="s-btn" data-field="sleep_quality" data-val="4">4</button>
+          <button class="s-btn" data-field="sleep_quality" data-val="5">5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 · 情绪状态 -->
+    <div class="card">
+      <div class="card-title">💜 情绪状态</div>
+      <div class="form-row">
+        <label class="fl">今日情绪评分（1 差 → 5 好）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="mood_score" data-val="1">1</button>
+          <button class="s-btn" data-field="mood_score" data-val="2">2</button>
+          <button class="s-btn" data-field="mood_score" data-val="3">3</button>
+          <button class="s-btn" data-field="mood_score" data-val="4">4</button>
+          <button class="s-btn" data-field="mood_score" data-val="5">5</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">情绪症状（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="mood_symptoms" data-val="情绪平稳">情绪平稳</button>
+          <button class="t-btn" data-group="mood_symptoms" data-val="焦虑">焦虑</button>
+          <button class="t-btn" data-group="mood_symptoms" data-val="烦躁">烦躁</button>
+          <button class="t-btn" data-group="mood_symptoms" data-val="低落">低落</button>
+          <button class="t-btn" data-group="mood_symptoms" data-val="易怒">易怒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 · 身体症状 -->
+    <div class="card">
+      <div class="card-title">💪 身体症状</div>
+      <div class="form-row">
+        <label class="fl">关节酸痛部位（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="joint_pain" data-val="无">无</button>
+          <button class="t-btn" data-group="joint_pain" data-val="膝关节">膝关节</button>
+          <button class="t-btn" data-group="joint_pain" data-val="腰部">腰部</button>
+          <button class="t-btn" data-group="joint_pain" data-val="肩颈">肩颈</button>
+          <button class="t-btn" data-group="joint_pain" data-val="手腕">手腕</button>
+          <button class="t-btn" data-group="joint_pain" data-val="其他">其他</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">其他症状（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="other_symptoms" data-val="以上均无">以上均无</button>
+          <button class="t-btn" data-group="other_symptoms" data-val="头痛">头痛</button>
+          <button class="t-btn" data-group="other_symptoms" data-val="心悸">心悸</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">疲劳程度（1 轻 → 5 重）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="fatigue" data-val="1">1</button>
+          <button class="s-btn" data-field="fatigue" data-val="2">2</button>
+          <button class="s-btn" data-field="fatigue" data-val="3">3</button>
+          <button class="s-btn" data-field="fatigue" data-val="4">4</button>
+          <button class="s-btn" data-field="fatigue" data-val="5">5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 · 异常出血（危险预警） -->
+    <div class="card card-danger">
+      <div class="card-title">🚨 异常出血 <span class="badge">重要预警</span></div>
+      <div class="form-row">
+        <label class="fl">是否有不明原因出血或分泌物异常？</label>
+        <div class="tg">
+          <button class="t-btn" data-group="bleeding" data-single="1" data-val="无">无异常</button>
+          <button class="t-btn" data-group="bleeding" data-single="1" data-val="出血">发现出血</button>
+          <button class="t-btn" data-group="bleeding" data-single="1" data-val="分泌物异常">分泌物异常</button>
+        </div>
+      </div>
+      <div class="inline-alert" id="bleedingInline">
+        ⚠️ 请立即联系您的主诊医生！<br>
+        子宫切除术后出现出血属于异常情况，需要及时进行医疗评估，请勿忽视。
+      </div>
+    </div>
+
+    <!-- 6 · 腹部感受 -->
+    <div class="card">
+      <div class="card-title">🫃 腹部感受</div>
+      <div class="form-row">
+        <label class="fl">腹痛程度（无 / 1 轻 → 5 重）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="abdom_pain" data-val="0">无</button>
+          <button class="s-btn" data-field="abdom_pain" data-val="1">1</button>
+          <button class="s-btn" data-field="abdom_pain" data-val="2">2</button>
+          <button class="s-btn" data-field="abdom_pain" data-val="3">3</button>
+          <button class="s-btn" data-field="abdom_pain" data-val="4">4</button>
+          <button class="s-btn" data-field="abdom_pain" data-val="5">5</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">腹胀程度（无 / 1 轻 → 5 重）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="abdom_bloat" data-val="0">无</button>
+          <button class="s-btn" data-field="abdom_bloat" data-val="1">1</button>
+          <button class="s-btn" data-field="abdom_bloat" data-val="2">2</button>
+          <button class="s-btn" data-field="abdom_bloat" data-val="3">3</button>
+          <button class="s-btn" data-field="abdom_bloat" data-val="4">4</button>
+          <button class="s-btn" data-field="abdom_bloat" data-val="5">5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 · 今日体重 -->
+    <div class="card">
+      <div class="card-title">⚖️ 今日体重</div>
+      <div class="form-row">
+        <label class="fl">体重（公斤）</label>
+        <input type="number" id="weight" placeholder="例如 55.5" step="0.1" min="30" max="200" inputmode="decimal">
+      </div>
+    </div>
+
+    <!-- 8 · 运动情况 -->
+    <div class="card">
+      <div class="card-title">🚶 运动情况</div>
+      <div class="form-row">
+        <label class="fl">运动类型（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="exercise_type" data-val="无">今日未运动</button>
+          <button class="t-btn" data-group="exercise_type" data-val="散步">散步</button>
+          <button class="t-btn" data-group="exercise_type" data-val="快走">快走</button>
+          <button class="t-btn" data-group="exercise_type" data-val="广场舞">广场舞</button>
+          <button class="t-btn" data-group="exercise_type" data-val="瑜伽">瑜伽</button>
+          <button class="t-btn" data-group="exercise_type" data-val="游泳">游泳</button>
+          <button class="t-btn" data-group="exercise_type" data-val="其他">其他</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">运动时长（分钟）</label>
+        <input type="number" id="exercise_mins" placeholder="0" min="0" inputmode="numeric">
+      </div>
+    </div>
+
+    <!-- 9 · 饮食营养 -->
+    <div class="card">
+      <div class="card-title">🥗 饮食营养</div>
+      <div class="form-row">
+        <label class="fl">今日钙质食物（可多选）</label>
+        <div class="tg">
+          <button class="t-btn" data-group="calcium_food" data-val="未摄入">今日未摄入</button>
+          <button class="t-btn" data-group="calcium_food" data-val="豆制品">豆制品</button>
+          <button class="t-btn" data-group="calcium_food" data-val="牛奶">牛奶</button>
+          <button class="t-btn" data-group="calcium_food" data-val="酸奶">酸奶</button>
+          <button class="t-btn" data-group="calcium_food" data-val="鱼类">鱼类</button>
+          <button class="t-btn" data-group="calcium_food" data-val="绿叶菜">绿叶菜</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">今日饮水量（毫升）</label>
+        <input type="number" id="water_ml" placeholder="例如 1500" step="50" min="0" inputmode="numeric">
+      </div>
+    </div>
+
+    <!-- 10 · 眼睛护理 -->
+    <div class="card">
+      <div class="card-title">👁️ 眼睛护理</div>
+      <div class="form-row">
+        <label class="fl">眨眼练习次数（组）</label>
+        <input type="number" id="eye_blink" placeholder="0" min="0" inputmode="numeric">
+      </div>
+      <div class="form-row">
+        <label class="fl">眼睛干涩程度（无 / 1 轻 → 5 重）</label>
+        <div class="sc">
+          <button class="s-btn" data-field="eye_dry" data-val="0">无</button>
+          <button class="s-btn" data-field="eye_dry" data-val="1">1</button>
+          <button class="s-btn" data-field="eye_dry" data-val="2">2</button>
+          <button class="s-btn" data-field="eye_dry" data-val="3">3</button>
+          <button class="s-btn" data-field="eye_dry" data-val="4">4</button>
+          <button class="s-btn" data-field="eye_dry" data-val="5">5</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11 · 今日记录 -->
+    <div class="card">
+      <div class="card-title">📝 今日记录</div>
+      <div class="form-row">
+        <label class="fl">去了哪里、做了什么</label>
+        <textarea id="daily_activities" placeholder="例如：上午公园散步，下午居家休息，傍晚买菜…"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="fl">用药及保健品</label>
+        <textarea id="daily_meds" placeholder="例如：钙片 500mg×2 粒、维生素 D3 1000IU…"></textarea>
+      </div>
+    </div>
+
+    <button class="save-btn" id="saveBtn">💾 保存今日记录</button>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ HISTORY ═══ -->
+  <div class="page" id="page-history">
+
+    <!-- 按日期查看 -->
+    <div class="card">
+      <div class="card-title">🔍 按日期查看</div>
+      <div class="form-row">
+        <label class="fl">选择日期</label>
+        <input type="date" id="historyDate">
+      </div>
+      <div id="historyRecordView"></div>
+    </div>
+
+    <!-- 趋势图 -->
+    <div class="card">
+      <div class="card-title">📈 最近30天趋势</div>
+      <div class="chart-range" id="chartRange"></div>
+
+      <div class="chart-block">
+        <div class="chart-label">⚖️ 体重（公斤）</div>
+        <svg class="trend-chart" id="chart_weight" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+        <div class="chart-stats" id="stats_weight"></div>
+      </div>
+
+      <div class="chart-block">
+        <div class="chart-label">🌙 睡眠质量（1 差 → 5 优）</div>
+        <svg class="trend-chart" id="chart_sleep_quality" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+        <div class="chart-stats" id="stats_sleep_quality"></div>
+      </div>
+
+      <div class="chart-block">
+        <div class="chart-label">💜 情绪评分（1 差 → 5 好）</div>
+        <svg class="trend-chart" id="chart_mood_score" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+        <div class="chart-stats" id="stats_mood_score"></div>
+      </div>
+
+      <div class="chart-block">
+        <div class="chart-label">🌡️ 潮热次数</div>
+        <svg class="trend-chart" id="chart_hotflash_count" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+        <div class="chart-stats" id="stats_hotflash_count"></div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ MEDICAL ═══ -->
+  <div class="page" id="page-medical">
+
+    <!-- 新增就诊记录 -->
+    <div class="card">
+      <div class="card-title">🏥 新增就诊记录</div>
+      <div class="row2">
+        <div class="form-row">
+          <label class="fl">就诊日期</label>
+          <input type="date" id="visit_date">
+        </div>
+        <div class="form-row">
+          <label class="fl">医院科室</label>
+          <input type="text" id="hospital_dept" placeholder="例如 市一医院妇科">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="fl">医生姓名</label>
+        <input type="text" id="doctor" placeholder="例如 张医生">
+      </div>
+      <div class="form-row">
+        <label class="fl">检查项目</label>
+        <textarea id="exam_items" placeholder="例如：妇科B超、骨密度检测…"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="fl">指标数值</label>
+        <textarea id="indicators" placeholder="例如：骨密度 T值 -1.2，雌二醇 15pg/mL…"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="fl">医嘱</label>
+        <textarea id="advice" placeholder="医生的建议和处方…"></textarea>
+      </div>
+      <div class="form-row">
+        <label class="fl">下次复查日期</label>
+        <input type="date" id="next_followup">
+      </div>
+      <div class="form-row">
+        <label class="fl">备注</label>
+        <textarea id="notes" placeholder="其他补充信息…"></textarea>
+      </div>
+      <button class="save-btn" id="saveMedicalBtn">💾 保存就诊记录</button>
+    </div>
+
+    <!-- 历史就诊记录 -->
+    <div class="card">
+      <div class="card-title">📋 历史就诊记录</div>
+      <div id="medicalList"></div>
+    </div>
+
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ AI ════════ -->
+  <div class="page" id="page-ai">
+    <div class="card">
+      <div class="card-title">🤖 AI 健康趋势分析</div>
+      <div class="ai-intro">基于最近 30 天的健康记录，由智谱 GLM-4-Flash 生成个性化趋势总结与建议。分析仅供参考，不替代医疗意见。</div>
+      <button class="save-btn" id="aiGenBtn">✨ 生成健康分析</button>
+      <div class="ai-status" id="aiStatus"></div>
+      <div class="ai-result" id="aiResult"></div>
+      <div class="ai-meta" id="aiMeta"></div>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ SETTINGS ══ -->
+  <div class="page" id="page-settings">
+    <div class="card">
+      <div class="card-title">🔑 智谱 API 设置</div>
+      <div class="form-row">
+        <label class="fl">GLM-4-Flash API Key</label>
+        <input type="password" id="glm_api_key" placeholder="在 bigmodel.cn 控制台获取" autocomplete="off">
+      </div>
+      <button class="kv-btn" id="toggleKeyVisibility" type="button">👁 显示密钥</button>
+      <div class="note-box">🔒 Key 仅保存在本机浏览器。点击"生成健康分析"时，会将健康数据摘要发送至智谱 API 用于分析。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 复查提醒</div>
+      <div class="form-row">
+        <label class="fl">下次复查日期</label>
+        <input type="date" id="followup_date">
+      </div>
+      <div class="setting-note" id="settingNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ℹ️ 我的健康背景</div>
+      <ul class="info-list">
+        <li>52 岁，子宫切除术后正式绝经</li>
+        <li>病理：子宫平滑肌瘤</li>
+        <li>⚠️ 禁忌：任何形式的雌激素补充</li>
+        <li>建议：定期妇科复查、监测骨密度</li>
+        <li>关注：心血管健康、骨质疏松预防</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 关于本应用</div>
+      <ul class="info-list">
+        <li>健康记录默认保存在本机，不上传网络</li>
+        <li>使用 AI 分析时，会将数据摘要发送至智谱 API</li>
+        <li>AI 分析仅供健康参考，不替代医疗意见</li>
+        <li>出现紧急情况请立即前往医院</li>
+        <li>版本：1.3（第四步 — PWA 安卓桌面安装）</li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ NAV ═══════ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn on" data-page="today">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">今日记录</span>
+    </button>
+    <button class="nav-btn" data-page="history">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">历史查看</span>
+    </button>
+    <button class="nav-btn" data-page="medical">
+      <span class="nav-icon">🏥</span>
+      <span class="nav-label">医疗记录</span>
+    </button>
+    <button class="nav-btn" data-page="ai">
+      <span class="nav-icon">🤖</span>
+      <span class="nav-label">AI 分析</span>
+    </button>
+    <button class="nav-btn" data-page="settings">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">设置</span>
+    </button>
+  </nav>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE  — tracks all toggle/scale selections
+// ═══════════════════════════════════════════════════
+const S = {};
+let currentRecordDate; // date currently shown/edited on the 今日记录 page
+
+// ═══════════════════════════════════════════════════
+// IndexedDB
+// ═══════════════════════════════════════════════════
+let idb;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('HealthTrackerDB', 2);
+    req.onerror = () => rej(req.error);
+    req.onsuccess = e => {
+      idb = e.target.result;
+      // If another tab later upgrades the schema, release our connection
+      // so that tab isn't blocked waiting on this one indefinitely.
+      idb.onversionchange = () => {
+        idb.close();
+        alert('健康追踪 App 已在其他标签页更新，请刷新本页面');
+      };
+      res();
+    };
+    req.onblocked = () => {
+      alert('检测到本应用在其他浏览器标签页中已打开，请关闭其他标签页后刷新本页重试');
+    };
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('records'))
+        d.createObjectStore('records', { keyPath: 'date' });
+      if (!d.objectStoreNames.contains('settings'))
+        d.createObjectStore('settings', { keyPath: 'key' });
+      if (!d.objectStoreNames.contains('medical_records'))
+        d.createObjectStore('medical_records', { keyPath: 'id', autoIncrement: true });
+    };
+  });
+}
+
+function put(store, data) {
+  return new Promise((res, rej) => {
+    const tx = idb.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).put(data);
+    req.onsuccess = () => res();
+    req.onerror  = () => rej(req.error);
+  });
+}
+
+function get(store, key) {
+  return new Promise((res, rej) => {
+    const tx = idb.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror  = () => rej(req.error);
+  });
+}
+
+function getAll(store) {
+  return new Promise((res, rej) => {
+    const tx = idb.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result || []);
+    req.onerror  = () => rej(req.error);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// Date helpers
+// ═══════════════════════════════════════════════════
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function fmtCN(ds) {
+  const d  = new Date(ds + 'T00:00:00');
+  const wd = ['日','一','二','三','四','五','六'][d.getDay()];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · 星期${wd}`;
+}
+
+// ═══════════════════════════════════════════════════
+// Toggle buttons
+// ═══════════════════════════════════════════════════
+function initToggles() {
+  document.querySelectorAll('.t-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const g    = btn.dataset.group;
+      const val  = btn.dataset.val;
+      const solo = btn.dataset.single === '1';
+
+      if (solo) {
+        document.querySelectorAll(`.t-btn[data-group="${g}"]`)
+          .forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        S[g] = val;
+      } else {
+        if (btn.classList.contains('on')) {
+          btn.classList.remove('on');
+          S[g] = Array.isArray(S[g]) ? S[g].filter(v => v !== val) : [];
+        } else {
+          btn.classList.add('on');
+          if (!Array.isArray(S[g])) S[g] = [];
+          S[g].push(val);
+        }
+      }
+
+      // Bleeding special logic
+      if (g === 'bleeding') {
+        const bad = S.bleeding === '出血' || S.bleeding === '分泌物异常';
+        document.getElementById('bleedingInline').classList.toggle('show', bad);
+        document.getElementById('bleedingBanner').classList.toggle('show', bad);
+      }
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// Scale buttons
+// ═══════════════════════════════════════════════════
+function initScales() {
+  document.querySelectorAll('.s-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.field;
+      const v = parseInt(btn.dataset.val);
+      document.querySelectorAll(`.s-btn[data-field="${f}"]`)
+        .forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      S[f] = v;
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// Navigation
+// ═══════════════════════════════════════════════════
+const PAGE_TITLES = {
+  today:    '今日健康记录',
+  history:  '历史记录',
+  medical:  '医疗记录',
+  ai:       'AI 健康分析',
+  settings: '设置'
+};
+
+function initNav() {
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.page;
+      document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+      document.getElementById('page-' + p).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('on'));
+      btn.classList.add('on');
+      document.getElementById('pageTitle').textContent = PAGE_TITLES[p] || '';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (p === 'history')  refreshHistory();
+      if (p === 'medical')  renderMedicalList();
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// Save record
+// ═══════════════════════════════════════════════════
+function val(id) { return document.getElementById(id).value.trim(); }
+function num(id) { return parseFloat(val(id)) || 0; }
+function int(id) { return parseInt(val(id))  || 0; }
+
+async function saveRecord() {
+  const rec = {
+    date:              currentRecordDate,
+    hotflash_count:    int('hotflash_count'),
+    hotflash_severity: S.hotflash_severity  || null,
+    hotflash_time:     S.hotflash_time      ? [...S.hotflash_time]     : [],
+    sleep_start:       val('sleep_start')   || null,
+    sleep_end:         val('sleep_end')     || null,
+    sleep_wakeup:      S.sleep_wakeup       || null,
+    sleep_quality:     S.sleep_quality      ?? null,
+    mood_score:        S.mood_score         ?? null,
+    mood_symptoms:     S.mood_symptoms      ? [...S.mood_symptoms]     : [],
+    joint_pain:        S.joint_pain         ? [...S.joint_pain]        : [],
+    other_symptoms:    S.other_symptoms     ? [...S.other_symptoms]    : [],
+    fatigue:           S.fatigue            ?? null,
+    bleeding:          S.bleeding           || null,
+    abdom_pain:        S.abdom_pain         ?? null,
+    abdom_bloat:       S.abdom_bloat        ?? null,
+    weight:            num('weight')        || null,
+    exercise_type:     S.exercise_type      ? [...S.exercise_type]     : [],
+    exercise_mins:     int('exercise_mins'),
+    calcium_food:      S.calcium_food       ? [...S.calcium_food]      : [],
+    water_ml:          int('water_ml'),
+    eye_blink:         int('eye_blink'),
+    eye_dry:           S.eye_dry            ?? null,
+    daily_activities:  val('daily_activities'),
+    daily_meds:        val('daily_meds'),
+    saved_at:          new Date().toISOString(),
+  };
+
+  await put('records', rec);
+  toast(currentRecordDate === todayStr() ? '✓ 今日记录已保存' : `✓ ${fmtCN(currentRecordDate)} 的记录已保存`);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+// ═══════════════════════════════════════════════════
+// Load / switch record date
+// ═══════════════════════════════════════════════════
+const TODAY_PLAIN_INPUTS = [
+  'hotflash_count', 'sleep_start', 'sleep_end', 'weight', 'exercise_mins',
+  'water_ml', 'eye_blink', 'daily_activities', 'daily_meds',
+];
+const TODAY_SINGLE_GROUPS = ['hotflash_severity', 'sleep_wakeup', 'bleeding'];
+const TODAY_MULTI_GROUPS  = ['hotflash_time', 'mood_symptoms', 'joint_pain', 'other_symptoms', 'exercise_type', 'calcium_food'];
+const TODAY_SCALE_FIELDS  = ['sleep_quality', 'mood_score', 'fatigue', 'abdom_pain', 'abdom_bloat', 'eye_dry'];
+
+function clearTodayForm() {
+  TODAY_PLAIN_INPUTS.forEach(id => { document.getElementById(id).value = ''; });
+
+  document.querySelectorAll('#page-today .t-btn, #page-today .s-btn')
+    .forEach(b => b.classList.remove('on'));
+
+  [...TODAY_SINGLE_GROUPS, ...TODAY_MULTI_GROUPS, ...TODAY_SCALE_FIELDS]
+    .forEach(key => { delete S[key]; });
+
+  document.getElementById('bleedingInline').classList.remove('show');
+  document.getElementById('bleedingBanner').classList.remove('show');
+}
+
+function setInput(id, v) {
+  if (v != null && v !== '' && v !== 0) document.getElementById(id).value = v;
+}
+
+function restoreSingle(group, val) {
+  if (!val) return;
+  document.querySelectorAll(`.t-btn[data-group="${group}"]`)
+    .forEach(b => b.classList.toggle('on', b.dataset.val === val));
+  S[group] = val;
+}
+
+function restoreMulti(group, vals) {
+  if (!vals || !vals.length) return;
+  document.querySelectorAll(`.t-btn[data-group="${group}"]`)
+    .forEach(b => { if (vals.includes(b.dataset.val)) b.classList.add('on'); });
+  S[group] = [...vals];
+}
+
+function restoreScale(field, v) {
+  if (v == null) return;
+  document.querySelectorAll(`.s-btn[data-field="${field}"]`)
+    .forEach(b => b.classList.toggle('on', parseInt(b.dataset.val) === v));
+  S[field] = v;
+}
+
+async function loadRecordForDate(ds) {
+  const r = await get('records', ds);
+  if (!r) return;
+
+  // Plain inputs
+  setInput('hotflash_count',   r.hotflash_count);
+  setInput('sleep_start',      r.sleep_start);
+  setInput('sleep_end',        r.sleep_end);
+  setInput('weight',           r.weight);
+  setInput('exercise_mins',    r.exercise_mins);
+  setInput('water_ml',         r.water_ml);
+  setInput('eye_blink',        r.eye_blink);
+  setInput('daily_activities', r.daily_activities);
+  setInput('daily_meds',       r.daily_meds);
+
+  // Single toggles
+  TODAY_SINGLE_GROUPS.forEach(g => restoreSingle(g, r[g]));
+
+  // Multi toggles
+  TODAY_MULTI_GROUPS.forEach(g => restoreMulti(g, r[g]));
+
+  // Scales
+  TODAY_SCALE_FIELDS.forEach(f => restoreScale(f, r[f]));
+
+  // Bleeding alert
+  if (r.bleeding && r.bleeding !== '无') {
+    document.getElementById('bleedingInline').classList.add('show');
+    document.getElementById('bleedingBanner').classList.add('show');
+  }
+}
+
+async function switchRecordDate(ds) {
+  currentRecordDate = ds;
+  document.getElementById('headerDate').textContent = fmtCN(ds);
+  document.getElementById('saveBtn').textContent =
+    ds === todayStr() ? '💾 保存今日记录' : '💾 保存此日记录（覆盖）';
+
+  clearTodayForm();
+  await loadRecordForDate(ds);
+}
+
+function initRecordDatePicker() {
+  const input = document.getElementById('recordDate');
+  input.max   = todayStr();
+  input.value = todayStr();
+  input.addEventListener('change', () => {
+    let ds = input.value || todayStr();
+    if (ds > todayStr()) { ds = todayStr(); input.value = ds; }
+    switchRecordDate(ds);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// History — record lookup by date
+// ═══════════════════════════════════════════════════
+const FIELD_LABELS = {
+  hotflash_count:    '潮热次数',
+  hotflash_severity: '潮热程度',
+  hotflash_time:     '潮热时段',
+  sleep_start:       '入睡时间',
+  sleep_end:         '起床时间',
+  sleep_wakeup:      '夜间惊醒',
+  sleep_quality:     '睡眠质量',
+  mood_score:        '情绪评分',
+  mood_symptoms:     '情绪症状',
+  joint_pain:        '关节酸痛',
+  other_symptoms:    '其他症状',
+  fatigue:           '疲劳程度',
+  bleeding:          '异常出血',
+  abdom_pain:        '腹痛程度',
+  abdom_bloat:       '腹胀程度',
+  weight:            '体重(kg)',
+  exercise_type:     '运动类型',
+  exercise_mins:     '运动时长(分钟)',
+  calcium_food:      '钙质食物',
+  water_ml:          '饮水量(ml)',
+  eye_blink:         '眨眼练习(组)',
+  eye_dry:           '眼睛干涩',
+  daily_activities:  '今日活动',
+  daily_meds:        '用药/保健品',
+};
+
+const FIELD_ORDER = Object.keys(FIELD_LABELS);
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function fmtFieldVal(v) {
+  if (v == null || v === '') return null;
+  if (Array.isArray(v)) return v.length ? v.join('、') : null;
+  return String(v);
+}
+
+async function renderHistoryRecord(ds) {
+  const view = document.getElementById('historyRecordView');
+  const r = await get('records', ds);
+
+  if (!r) {
+    view.innerHTML = `<div class="hist-empty">📭 ${fmtCN(ds)}<br>暂无记录</div>`;
+    return;
+  }
+
+  let rows = '';
+  FIELD_ORDER.forEach(key => {
+    const disp = fmtFieldVal(r[key]);
+    if (disp === null) return;
+    rows += `<div class="hist-row"><span class="hist-label">${FIELD_LABELS[key]}</span><span class="hist-val">${escapeHtml(disp)}</span></div>`;
+  });
+
+  view.innerHTML = `<div class="hist-date">${fmtCN(ds)}</div>` +
+    (rows || `<div class="hist-empty">该日期记录为空</div>`);
+}
+
+function initHistoryDatePicker() {
+  const input = document.getElementById('historyDate');
+  input.value = todayStr();
+  input.max   = todayStr();
+  input.addEventListener('change', () => renderHistoryRecord(input.value || todayStr()));
+}
+
+// ═══════════════════════════════════════════════════
+// History — 30-day trend charts
+// ═══════════════════════════════════════════════════
+const CHART_FIELDS = [
+  { field: 'weight',         color: 'var(--purple)' },
+  { field: 'sleep_quality',  color: 'var(--blue)'   },
+  { field: 'mood_score',     color: 'var(--pink)'   },
+  { field: 'hotflash_count', color: 'var(--orange)' },
+];
+
+function last30Days() {
+  const days  = [];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function fmtShort(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+const VB_W = 300, VB_H = 100, PAD = 10;
+
+function drawChart(cfg, days, map) {
+  const svg   = document.getElementById('chart_' + cfg.field);
+  const stats = document.getElementById('stats_' + cfg.field);
+
+  const pts = [];
+  days.forEach((d, i) => {
+    const r = map[d];
+    if (!r) return;
+    const v = r[cfg.field];
+    if (v == null || v === '') return;
+    pts.push({ i, v });
+  });
+
+  if (!pts.length) {
+    svg.outerHTML = `<div class="chart-empty" id="chart_${cfg.field}">暂无数据</div>`;
+    stats.textContent = '';
+    return;
+  }
+
+  const vals = pts.map(p => p.v);
+  const min  = Math.min(...vals);
+  const max  = Math.max(...vals);
+
+  const x = i => PAD + i * (VB_W - 2 * PAD) / 29;
+  const y = v => (max === min)
+    ? VB_H / 2
+    : VB_H - PAD - ((v - min) / (max - min)) * (VB_H - 2 * PAD);
+
+  const lineSvg = pts.map(p => `${x(p.i)},${y(p.v)}`).join(' ');
+  const dots = pts.map(p =>
+    `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3.5" fill="${cfg.color}" stroke="#fff" stroke-width="1"></circle>`
+  ).join('');
+
+  svg.innerHTML =
+    `<polyline points="${lineSvg}" fill="none" stroke="${cfg.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>${dots}`;
+
+  const latest = pts[pts.length - 1].v;
+  stats.textContent = `最低 ${min}　最高 ${max}　最新 ${latest}`;
+}
+
+async function renderCharts() {
+  const all  = await getAll('records');
+  const map  = {};
+  all.forEach(r => { map[r.date] = r; });
+
+  const days = last30Days();
+  document.getElementById('chartRange').textContent =
+    `${fmtShort(days[0])} - ${fmtShort(days[days.length - 1])}`;
+
+  CHART_FIELDS.forEach(cfg => drawChart(cfg, days, map));
+}
+
+async function refreshHistory() {
+  await renderHistoryRecord(document.getElementById('historyDate').value || todayStr());
+  await renderCharts();
+}
+
+// ═══════════════════════════════════════════════════
+// Medical records — visit history + follow-up sync
+// ═══════════════════════════════════════════════════
+const MEDICAL_FIELD_LABELS = [
+  ['doctor',        '医生'],
+  ['exam_items',    '检查项目'],
+  ['indicators',    '指标数值'],
+  ['advice',        '医嘱'],
+  ['next_followup', '下次复查'],
+  ['notes',         '备注'],
+];
+
+function initMedicalForm() {
+  const dateInput = document.getElementById('visit_date');
+  dateInput.max   = todayStr();
+  dateInput.value = todayStr();
+  document.getElementById('saveMedicalBtn').addEventListener('click', saveMedicalRecord);
+}
+
+function clearMedicalForm() {
+  ['hospital_dept', 'doctor', 'exam_items', 'indicators', 'advice', 'next_followup', 'notes']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('visit_date').value = todayStr();
+}
+
+async function saveMedicalRecord() {
+  const visitDate    = val('visit_date') || todayStr();
+  const nextFollowup = val('next_followup');
+
+  const rec = {
+    visit_date:    visitDate,
+    hospital_dept: val('hospital_dept'),
+    doctor:        val('doctor'),
+    exam_items:    val('exam_items'),
+    indicators:    val('indicators'),
+    advice:        val('advice'),
+    next_followup: nextFollowup || null,
+    notes:         val('notes'),
+    saved_at:      new Date().toISOString(),
+  };
+
+  await put('medical_records', rec);
+
+  // Sync the visit's next follow-up date into the shared reminder
+  // shown on the 今日记录 page (same field Settings > 复查提醒 edits).
+  if (nextFollowup) {
+    await put('settings', { key: 'followup_date', value: nextFollowup });
+    const followupInput = document.getElementById('followup_date');
+    if (followupInput) followupInput.value = nextFollowup;
+    applyFollowup(nextFollowup);
+  }
+
+  toast('✓ 就诊记录已保存');
+  clearMedicalForm();
+  await renderMedicalList();
+}
+
+async function renderMedicalList() {
+  const all  = await getAll('medical_records');
+  const list = document.getElementById('medicalList');
+
+  if (!all.length) {
+    list.innerHTML = `<div class="hist-empty">📭 暂无就诊记录</div>`;
+    return;
+  }
+
+  const sorted = [...all].sort((a, b) => b.visit_date.localeCompare(a.visit_date));
+
+  list.innerHTML = sorted.map(r => {
+    let rows = '';
+    MEDICAL_FIELD_LABELS.forEach(([key, label]) => {
+      const v = r[key];
+      if (!v) return;
+      rows += `<div class="hist-row"><span class="hist-label">${label}</span><span class="hist-val">${escapeHtml(v)}</span></div>`;
+    });
+
+    return `<div class="med-item">
+      <div class="med-header">
+        <span class="med-date">${fmtCN(r.visit_date)}</span>
+        <span class="med-sub">${escapeHtml(r.hospital_dept || '')}</span>
+      </div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// AI analysis — GLM-4-Flash
+// ═══════════════════════════════════════════════════
+const GLM_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const GLM_MODEL   = 'glm-4-flash';
+
+const HEALTH_PROFILE = '用户健康背景：52岁女性，因子宫平滑肌瘤已行子宫切除术，正式绝经。禁忌：任何形式的雌激素补充。关注重点：心血管健康、骨质疏松预防、定期妇科复查。';
+
+function avg(arr) {
+  const vals = arr.filter(v => v != null && !isNaN(v));
+  if (!vals.length) return null;
+  return +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+}
+
+function topCounts(records, field, n = 3) {
+  const skip = new Set(['无', '以上均无', '未摄入', '情绪平稳']);
+  const counts = {};
+  records.forEach(r => {
+    (r[field] || []).forEach(v => {
+      if (skip.has(v)) return;
+      counts[v] = (counts[v] || 0) + 1;
+    });
+  });
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([k, v]) => `${k}(${v}次)`)
+    .join('、');
+}
+
+async function gatherRecentRecords() {
+  const all    = await getAll('records');
+  const daySet = new Set(last30Days());
+  return all.filter(r => daySet.has(r.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+}
+
+function buildSummary(records) {
+  const n = records.length;
+  const lines = [`记录天数：${n} 天（${records[0].date} 至 ${records[n - 1].date}）`];
+
+  const weightPts = records.filter(r => r.weight != null);
+  if (weightPts.length) {
+    const w0 = weightPts[0].weight, w1 = weightPts[weightPts.length - 1].weight;
+    const diff = +(w1 - w0).toFixed(1);
+    lines.push(`体重：${w0}kg → ${w1}kg（变化 ${diff > 0 ? '+' : ''}${diff}kg）`);
+  }
+
+  const sq = avg(records.map(r => r.sleep_quality));
+  if (sq != null) lines.push(`平均睡眠质量：${sq}/5`);
+
+  const ms = avg(records.map(r => r.mood_score));
+  if (ms != null) lines.push(`平均情绪评分：${ms}/5`);
+
+  const hf = avg(records.map(r => r.hotflash_count));
+  if (hf != null) lines.push(`日均潮热次数：${hf} 次`);
+
+  const fat = avg(records.map(r => r.fatigue));
+  if (fat != null) lines.push(`平均疲劳程度：${fat}/5`);
+
+  const moodSym = topCounts(records, 'mood_symptoms');
+  if (moodSym) lines.push(`常见情绪症状：${moodSym}`);
+
+  const joint = topCounts(records, 'joint_pain');
+  if (joint) lines.push(`关节酸痛部位：${joint}`);
+
+  const other = topCounts(records, 'other_symptoms');
+  if (other) lines.push(`其他症状：${other}`);
+
+  const bleedingDays = records.filter(r => r.bleeding && r.bleeding !== '无');
+  lines.push(`异常出血/分泌物记录：${bleedingDays.length} 天` +
+    (bleedingDays.length ? `（日期：${bleedingDays.map(r => r.date).join('、')}）` : ''));
+
+  const exerciseDays = records.filter(r => r.exercise_mins > 0).length;
+  const exMins = avg(records.map(r => r.exercise_mins));
+  lines.push(`运动天数：${exerciseDays}/${n} 天，日均运动时长 ${exMins ?? 0} 分钟`);
+
+  const water = avg(records.map(r => r.water_ml));
+  if (water) lines.push(`日均饮水量：${water}ml`);
+
+  return lines.join('\n');
+}
+
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function renderAIResult(content, generatedAt) {
+  const result = document.getElementById('aiResult');
+  const meta   = document.getElementById('aiMeta');
+  result.textContent = content;
+  result.classList.add('show');
+  meta.textContent = `生成于 ${fmtDateTime(generatedAt)}`;
+}
+
+async function loadCachedAnalysis() {
+  const cached = await get('settings', 'ai_last_analysis');
+  if (cached && cached.value && cached.value.content) {
+    renderAIResult(cached.value.content, cached.value.generated_at);
+  }
+}
+
+async function generateAnalysis() {
+  const btn    = document.getElementById('aiGenBtn');
+  const status = document.getElementById('aiStatus');
+  const result = document.getElementById('aiResult');
+
+  status.className   = 'ai-status';
+  status.textContent = '';
+
+  const keyRec = await get('settings', 'glm_api_key');
+  const apiKey = keyRec && keyRec.value;
+  if (!apiKey) {
+    status.classList.add('error');
+    status.textContent = '⚠️ 请先在"设置"页填写智谱 API Key';
+    return;
+  }
+
+  const records = await gatherRecentRecords();
+  if (records.length < 3) {
+    status.classList.add('error');
+    status.textContent = '⚠️ 数据不足，请先记录至少 3 天的健康数据';
+    return;
+  }
+
+  const summary = buildSummary(records);
+
+  btn.disabled = true;
+  btn.textContent = '🤖 分析中…';
+  status.textContent = '正在请求 AI 分析，请稍候…';
+  result.classList.remove('show');
+
+  const controller = new AbortController();
+  const timeoutId  = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const resp = await fetch(GLM_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'Authorization': 'Bearer ' + apiKey,
+      },
+      body: JSON.stringify({
+        model: GLM_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: `你是一位专业、谨慎的女性更年期健康顾问。${HEALTH_PROFILE}请基于用户提供的健康记录数据，用简体中文分点给出：1) 近期趋势总结；2) 需要关注的异常信号（如有请明确指出并建议尽快就医）；3) 具体可执行的生活方式建议。语气温和专业，避免下诊断，仅作健康参考。`
+          },
+          {
+            role: 'user',
+            content: `以下是我最近的健康记录汇总：\n\n${summary}\n\n请据此给出分析和建议。`
+          },
+        ],
+        temperature: 0.6,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!resp.ok) {
+      let msg = `请求失败（HTTP ${resp.status}）`;
+      try {
+        const errBody = await resp.json();
+        if (errBody && errBody.error && errBody.error.message) msg += `：${errBody.error.message}`;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+
+    const data    = await resp.json();
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if (!content) throw new Error('AI 未返回有效内容');
+
+    const now = new Date().toISOString();
+    await put('settings', {
+      key: 'ai_last_analysis',
+      value: { content, generated_at: now, from: records[0].date, to: records[records.length - 1].date },
+    });
+
+    renderAIResult(content, now);
+    status.textContent = '';
+  } catch (err) {
+    status.classList.add('error');
+    if (err.name === 'AbortError') {
+      status.textContent = '⚠️ 请求超时，请检查网络后重试';
+    } else if (err instanceof TypeError) {
+      status.textContent = '⚠️ 网络请求失败，请检查网络连接或 API Key 是否正确';
+    } else {
+      status.textContent = '⚠️ ' + err.message;
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    btn.disabled = false;
+    btn.textContent = '✨ 生成健康分析';
+  }
+}
+
+function initAI() {
+  document.getElementById('aiGenBtn').addEventListener('click', generateAnalysis);
+}
+
+async function initAIKeySetting() {
+  const input = document.getElementById('glm_api_key');
+  const saved = await get('settings', 'glm_api_key');
+  if (saved && saved.value) input.value = saved.value;
+
+  input.addEventListener('change', async e => {
+    await put('settings', { key: 'glm_api_key', value: e.target.value.trim() });
+  });
+
+  const toggleBtn = document.getElementById('toggleKeyVisibility');
+  toggleBtn.addEventListener('click', () => {
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    toggleBtn.classList.toggle('on', !showing);
+    toggleBtn.textContent = showing ? '👁 显示密钥' : '🙈 隐藏密钥';
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// Settings / Followup date
+// ═══════════════════════════════════════════════════
+async function initSettings() {
+  const saved = await get('settings', 'followup_date');
+  if (saved && saved.value) {
+    document.getElementById('followup_date').value = saved.value;
+    applyFollowup(saved.value);
+  }
+
+  document.getElementById('followup_date').addEventListener('change', async e => {
+    await put('settings', { key: 'followup_date', value: e.target.value });
+    applyFollowup(e.target.value);
+  });
+}
+
+function applyFollowup(ds) {
+  if (!ds) return;
+  const today  = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(ds + 'T00:00:00');
+  const diff   = Math.round((target - today) / 86400000);
+
+  const banner    = document.getElementById('followupBanner');
+  const bannerTxt = document.getElementById('followupText');
+  const note      = document.getElementById('settingNote');
+
+  let msg = '';
+  if (diff < 0) {
+    msg = `复查日期已过 ${Math.abs(diff)} 天，请尽快安排复查！`;
+    banner.classList.remove('banner-warn');
+    banner.classList.add('banner-danger', 'show');
+    note.style.background = '#ffebee';
+    note.style.color      = '#c62828';
+    note.style.display    = 'block';
+    note.textContent      = '⚠️ ' + msg;
+  } else if (diff === 0) {
+    msg = '今天是复查日，请不要忘记！';
+    banner.classList.remove('banner-danger');
+    banner.classList.add('banner-warn', 'show');
+    note.style.background = '#fff3e0';
+    note.style.color      = '#e65100';
+    note.style.display    = 'block';
+    note.textContent      = '📅 ' + msg;
+  } else if (diff <= 14) {
+    msg = `距下次复查还有 ${diff} 天，请提前安排。`;
+    banner.classList.remove('banner-danger');
+    banner.classList.add('banner-warn', 'show');
+    note.style.background = '#fff3e0';
+    note.style.color      = '#e65100';
+    note.style.display    = 'block';
+    note.textContent      = '📅 ' + msg;
+  } else {
+    banner.classList.remove('show');
+    note.style.display = 'none';
+    return;
+  }
+  bannerTxt.textContent = msg;
+}
+
+// ═══════════════════════════════════════════════════
+// Boot
+// ═══════════════════════════════════════════════════
+async function init() {
+  document.getElementById('headerDate').textContent = fmtCN(todayStr());
+
+  initToggles();
+  initScales();
+  initNav();
+  document.getElementById('saveBtn').addEventListener('click', saveRecord);
+
+  initRecordDatePicker();
+  initHistoryDatePicker();
+  initMedicalForm();
+  initAI();
+
+  await openDB();
+  await switchRecordDate(todayStr());
+  await initSettings();
+  await initAIKeySetting();
+  await refreshHistory();
+  await renderMedicalList();
+  await loadCachedAnalysis();
+}
+
+init().catch(err => {
+  console.error('App init failed:', err);
+  alert('应用初始化失败，请刷新页面重试。\n' + (err && err.message ? err.message : err));
+});
+
+// ═══════════════════════════════════════════════════
+// PWA — service worker registration (enables Android
+// "添加到主屏幕" install + offline app shell caching)
+// ═══════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
