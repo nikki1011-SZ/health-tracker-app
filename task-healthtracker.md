@@ -7,11 +7,14 @@
 
 - App 主文件（HTML+CSS+JS 单文件，纯前端，无后端）：
   `C:\Users\nikki\ClaudeWork\HealthTracker\index.html`
+- PWA 相关文件：`manifest.json`、`sw.js`、`icon-192.png`、`icon-512.png`（均在同目录下）
 - 数据存储：浏览器 IndexedDB，数据库名 `HealthTrackerDB`（version 2），三个 store：
   - `records`（keyPath: `date`）— 每日健康记录
   - `settings`（keyPath: `key`）— API Key、复查日期、AI 分析缓存等
   - `medical_records`（keyPath: `id`, autoIncrement）— 就诊记录
 - 本任务总结文件：`C:\Users\nikki\ClaudeWork\HealthTracker\task-healthtracker.md`
+- 线上访问地址：https://nikki1011-sz.github.io/health-tracker-app/
+- GitHub 仓库：https://github.com/nikki1011-SZ/health-tracker-app
 
 ## 已完成功能
 
@@ -57,11 +60,23 @@ App 内自称版本 "1.2（第三步 — AI 健康分析）"，说明是分阶�
    - IndexedDB 版本升级处理（`onversionchange`/`onblocked` 均有提示，避免多标签页冲突）
    - 移动端友好样式（viewport、iOS PWA meta 标签、底部导航栏）
 
+## 已完成功能（续）— PWA 安卓桌面安装（2026-07-02 新增）
+
+- 新增 `manifest.json`（App 名称、图标、`display: standalone`、主题色）
+- 新增 `sw.js` Service Worker：缓存 App 外壳（index.html/manifest/图标）实现离线打开；只拦截同源 GET 请求，智谱 GLM API 跨域请求不受影响，直连网络
+- 新增 `icon-192.png` / `icon-512.png`（本地用 PowerShell + System.Drawing 生成的紫色渐变圆角图标）
+- `index.html` 中添加 `<link rel="manifest">`、`apple-touch-icon`，并在启动脚本末尾注册 Service Worker
+- **已部署到 GitHub Pages**（PWA 安装要求 HTTPS，file:// 或局域网 http 均无法触发安装提示）：
+  - 代码仓库：`https://github.com/nikki1011-SZ/health-tracker-app`（public 仓库；仓库内是前端代码，健康数据仍只存在用户手机本地 IndexedDB，不会上传）
+  - 访问地址（手机 Chrome 打开）：**https://nikki1011-sz.github.io/health-tracker-app/**
+  - 安卓安装方法：手机 Chrome 打开上述地址 → 右上角菜单 → "添加到主屏幕" / "安装应用"
+  - 本地目录 `C:\Users\nikki\ClaudeWork\HealthTracker` 现在是一个独立的 git 仓库（与 `C:\Users\nikki` 主目录的空仓库无关），分支 `main`，已设置 `origin` 远程指向上述 GitHub 仓库
+  - **后续修改流程**：改完 `index.html`/`manifest.json`/`sw.js` 后需要 `git add` + `git commit` + `git push`，GitHub Pages 会在约 1 分钟内自动重新发布；若改了 Service Worker 缓存的文件列表，记得把 `sw.js` 里的 `CACHE_NAME` 版本号（如 `health-tracker-v1` → `v2`）也改掉，否则手机上缓存的旧版本可能不会自动更新
+
 ## 待完成 / 可能的缺口（供确认，非既定需求）
 
 以下是通读代码后观察到的、当前版本尚未实现的点，建议下次对话开始时与用户确认哪些是真正要做的：
 
-- **无 PWA 安装能力**：虽然有 `apple-mobile-web-app-capable` 等 meta 标签，但没有 `manifest.json`、Service Worker、`apple-touch-icon`，无法真正"添加到主屏幕"离线使用
 - **无数据导出/备份**：数据全部存在浏览器 IndexedDB，清缓存/换设备/换浏览器会丢失，没有导出 JSON/CSV 或导入恢复功能
 - **无多设备同步**：纯本地存储，无云端备份
 - **医疗记录/健康记录不可编辑或删除**：只能新增，保存后无法修改或删除历史条目（今日记录页可通过选择同一天覆盖保存来"编辑"，但医疗记录没有此机制）
